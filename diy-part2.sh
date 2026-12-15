@@ -20,7 +20,13 @@
 
     echo "========== Update Passwall =========="
 
-    # Passwall 相关依赖包
+    # 检查当前执行目录
+    if [ ! -d feeds ] || [ ! -d package ]; then
+        echo "ERROR: Invalid OpenWrt source directory."
+        exit 1
+    fi
+
+    # Passwall 官方依赖包清单
     PW_PACKAGES=(
         xray-core
         v2ray-geodata
@@ -47,7 +53,7 @@
     rm -rf package/passwall-packages
     rm -rf package/passwall-luci
 
-    # 清理各 feeds 中的重复软件包
+    # 清理 feeds 和 Lean 原生重复软件包
     for pkg in "${PW_PACKAGES[@]}"; do
         find feeds package -type d -name "$pkg" \
             -prune -print -exec rm -rf {} +
@@ -62,12 +68,18 @@
     # 拉取 Passwall 官方依赖库
     git clone --depth=1 -b main \
         https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git \
-        package/passwall-packages
+        package/passwall-packages || exit 1
 
     # 拉取 Passwall 官方 LuCI 插件
     git clone --depth=1 -b main \
         https://github.com/Openwrt-Passwall/openwrt-passwall.git \
-        package/passwall-luci
+        package/passwall-luci || exit 1
+
+    # 检查 Passwall 核心源码是否完整
+    if [ ! -f package/passwall-luci/luci-app-passwall/Makefile ]; then
+        echo "ERROR: Passwall Makefile not found."
+        exit 1
+    fi
 
     # 清理旧的软件包扫描缓存
     rm -rf tmp/info
@@ -76,11 +88,21 @@
     rm -f tmp/.config-package.in
 
     # 输出源码版本，方便编译日志核查
+    echo "Passwall Packages Commit:"
     git -C package/passwall-packages log -1 --oneline
+
+    echo "Passwall LuCI Commit:"
     git -C package/passwall-luci log -1 --oneline
 
     echo "========== Passwall Update Finished =========="
-) || exit 1
+)
+
+PW_STATUS=$?
+if [ "$PW_STATUS" -ne 0 ]; then
+    echo "ERROR: Passwall update failed."
+    exit "$PW_STATUS"
+fi
+
 # ====================================================================================
 
 # Modify default IP
