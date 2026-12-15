@@ -10,6 +10,79 @@
 # Description: OpenWrt DIY script part 2 (After Update feeds)
 #
 
+# ==========================================
+# Passwall 最新源码 - 官方方法二适配 Lean
+# 必须在 feeds install -a 之后执行
+# ==========================================
+
+(
+    set -e
+
+    echo "========== Update Passwall =========="
+
+    # Passwall 相关依赖包
+    PW_PACKAGES=(
+        xray-core
+        v2ray-geodata
+        sing-box
+        chinadns-ng
+        dns2socks
+        hysteria
+        ipt2socks
+        microsocks
+        naiveproxy
+        shadowsocks-rust
+        shadowsocksr-libev
+        simple-obfs
+        tcping
+        v2ray-plugin
+        xray-plugin
+        geoview
+        shadow-tls
+        smartdns
+        luci-app-passwall
+    )
+
+    # 清理上一次引入的 Passwall 源码
+    rm -rf package/passwall-packages
+    rm -rf package/passwall-luci
+
+    # 清理各 feeds 中的重复软件包
+    for pkg in "${PW_PACKAGES[@]}"; do
+        find feeds -type d -name "$pkg" \
+            -prune -print -exec rm -rf {} +
+
+        # 清理 feeds install 生成的同名软链接
+        if [ -d package/feeds ]; then
+            find package/feeds -type l -name "$pkg" \
+                -print -delete
+        fi
+    done
+
+    # 拉取 Passwall 官方依赖库
+    git clone --depth=1 -b main \
+        https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git \
+        package/passwall-packages
+
+    # 拉取 Passwall 官方 LuCI 插件
+    git clone --depth=1 -b main \
+        https://github.com/Openwrt-Passwall/openwrt-passwall.git \
+        package/passwall-luci
+
+    # 清理旧的软件包扫描缓存
+    rm -rf tmp/info
+    rm -f tmp/.packageinfo
+    rm -f tmp/.packagedeps
+    rm -f tmp/.config-package.in
+
+    # 输出源码版本，方便编译日志核查
+    git -C package/passwall-packages log -1 --oneline
+    git -C package/passwall-luci log -1 --oneline
+
+    echo "========== Passwall Update Finished =========="
+) || exit 1
+# ====================================================================================
+
 # Modify default IP
 sed -i 's/192.168.1.1/192.168.11.1/g' package/base-files/files/bin/config_generate
 #sed -i 's/KERNEL_PATCHVER:=5.15/KERNEL_PATCHVER:=6.1/g' target/linux/x86/Makefile
