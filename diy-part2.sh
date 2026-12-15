@@ -49,7 +49,7 @@
 
     # 清理各 feeds 中的重复软件包
     for pkg in "${PW_PACKAGES[@]}"; do
-        find feeds -type d -name "$pkg" \
+        find feeds package -type d -name "$pkg" \
             -prune -print -exec rm -rf {} +
 
         # 清理 feeds install 生成的同名软链接
