@@ -2,6 +2,19 @@ CONFIG_TARGET_x86=y
 CONFIG_TARGET_x86_64=y
 CONFIG_TARGET_x86_64_DEVICE_generic=y
 CONFIG_GRUB_IMAGES=y
+# ---------------------------------------
+CONFIG_TARGET_x86=y
+CONFIG_TARGET_x86_64=y
+CONFIG_TARGET_x86_64_DEVICE_generic=y
+CONFIG_GRUB_IMAGES=y
+# Package Manager - OPKG/IPK
+# CONFIG_USE_APK is not set
+CONFIG_PACKAGE_opkg=y
+# CONFIG_PACKAGE_apk-openssl is not set
+# CONFIG_PACKAGE_apk-mbedtls is not set
+# CONFIG_LIBCURL_UNIX_SOCKETS is not set
+CONFIG_PACKAGE_6in4=y
+# ---------------------------------------
 # CONFIG_LIBCURL_UNIX_SOCKETS is not set
 CONFIG_PACKAGE_6in4=y
 # CONFIG_PACKAGE_adbyby is not set
