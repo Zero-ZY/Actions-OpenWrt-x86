@@ -48,7 +48,8 @@ jobs:
     - name: Free Disk Space (Ubuntu)
       uses: jlumbroso/free-disk-space@main
       with:
-        tool-cache: true
+        # tool-cache: true
+        preinstalled-runtimes: true
         android: true
         dotnet: true
         haskell: true
@@ -194,7 +195,35 @@ jobs:
           sed -i 's/\$(MAKE) -C \$(PKG_BUILD_DIR)/CCACHE_DISABLE=1 \$(MAKE) -C \$(PKG_BUILD_DIR)/g' feeds/packages/net/vlmcsd/Makefile
         fi
         
+        # make defconfig
+        # make download -j8
+        # find dl -size -1024c -exec ls -l {} \;
+        # find dl -size -1024c -exec rm -f {} \;
+
         make defconfig
+
+        # 检查 OPKG/IPK 软件包管理机制
+        echo "========== Package Manager Check =========="
+
+        grep -E 'CONFIG_USE_APK|CONFIG_PACKAGE_opkg|CONFIG_PACKAGE_apk' .config || true
+
+        if ! grep -qx '# CONFIG_USE_APK is not set' .config; then
+          echo "::error::Failed to disable APK package manager."
+          exit 1
+        fi
+
+        if ! grep -qx 'CONFIG_PACKAGE_opkg=y' .config; then
+          echo "::error::OPKG package manager is not enabled."
+          exit 1
+        fi
+
+        if grep -Eq '^CONFIG_PACKAGE_apk-(openssl|mbedtls)=y$' .config; then
+          echo "::error::APK package is still selected."
+          exit 1
+        fi
+
+        echo "========== OPKG/IPK Check Passed =========="
+
         make download -j8
         find dl -size -1024c -exec ls -l {} \;
         find dl -size -1024c -exec rm -f {} \;
@@ -259,7 +288,9 @@ jobs:
         git -C feeds/routing log --pretty=format:"%s(#By %an)" --graph --since=3.hour >> release.txt || true
         git -C feeds/telephony log --pretty=format:"%s(#By %an)" --graph --since=3.hour >> release.txt || true
         git -C feeds/helloworld log --pretty=format:"%s(#By %an)" --graph --since=4.hour >> release.txt || true
-        git -C feeds/passwall log --pretty=format:"%s(#By %an)" --graph --since=8.hour >> release.txt || true
+        # git -C feeds/passwall log --pretty=format:"%s(#By %an)" --graph --since=8.hour >> release.txt || true
+        git -C package/passwall-luci log -1 --pretty=format:"%s(#By %an)%n" >> release.txt || true
+        git -C package/passwall-packages log -1 --pretty=format:"%s(#By %an)%n" >> release.txt || true
         git -C package/luci-app-openclash log --pretty=format:"%s(#By %an)" --graph --since=8.hour >> release.txt || true
         
         test ! -s release.txt && echo -e "\n* The source code is not updated." >> release.txt
