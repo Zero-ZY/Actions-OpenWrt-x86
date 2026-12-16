@@ -304,13 +304,24 @@ chmod +x files/etc/uci-defaults/99-custom-network-cron
 # ====================================================================================
 
 # ==========================================
-# Check QCA NSS dependencies for x86
+# Remove QCA NSS packages for x86_64
+# Fix Kconfig recursive dependency
 # ==========================================
 
-echo "========== QCA NSS Package Check =========="
+if grep -qx 'CONFIG_TARGET_x86=y' .config; then
 
-grep -rlnE \
-    'KernelPackage/qca-nss-(drv|ecm)' \
-    package feeds \
-    --include=Makefile 2>/dev/null || true
-    
+    echo "========== Remove QCA NSS Packages =========="
+
+    rm -rf package/qca/qca-nss-ecm
+    rm -rf package/qca/qca-nss-clients
+    rm -rf package/qca/qca-nss-drv
+
+    # Remove broken package symlinks
+    find package -xtype l -delete
+
+    # Clear package metadata cache
+    rm -rf tmp
+
+    echo "========== QCA NSS Packages Removed =========="
+
+fi
