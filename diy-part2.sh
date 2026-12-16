@@ -302,3 +302,15 @@ EOF
 # 赋予初始化脚本执行权限
 chmod +x files/etc/uci-defaults/99-custom-network-cron
 # ====================================================================================
+
+# ==========================================
+# Check QCA NSS dependencies for x86
+# ==========================================
+
+echo "========== QCA NSS Package Check =========="
+
+grep -rlnE \
+    'KernelPackage/qca-nss-(drv|ecm)' \
+    package feeds \
+    --include=Makefile 2>/dev/null || true
+    
