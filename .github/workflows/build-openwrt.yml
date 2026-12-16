@@ -200,7 +200,34 @@ jobs:
         # find dl -size -1024c -exec ls -l {} \;
         # find dl -size -1024c -exec rm -f {} \;
 
-        make defconfig
+        # make defconfig
+        
+        set -o pipefail
+        make defconfig 2>&1 | tee defconfig.log
+
+        # Check Kconfig dependency errors
+        if grep -q 'recursive dependency detected' defconfig.log; then
+          echo "::error::Kconfig recursive dependency detected."
+          exit 1
+        fi
+
+        # Check FullCone NAT configuration
+        echo "========== FullCone NAT Check =========="
+
+        for pkg in iptables \
+                   iptables-mod-fullconenat \
+                   kmod-ipt-fullconenat \
+                   libxtables; do
+
+          if ! grep -qx "CONFIG_PACKAGE_${pkg}=y" .config; then
+            echo "::error::Required package ${pkg} is not enabled."
+            exit 1
+          fi
+
+          echo "${pkg}: enabled"
+        done
+
+        echo "========== FullCone NAT Check Passed =========="
 
         # 检查 OPKG/IPK 软件包管理机制
         echo "========== Package Manager Check =========="
