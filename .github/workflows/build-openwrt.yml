@@ -195,7 +195,7 @@ jobs:
           sed -i 's/\$(MAKE) -C \$(PKG_BUILD_DIR)/CCACHE_DISABLE=1 \$(MAKE) -C \$(PKG_BUILD_DIR)/g' feeds/packages/net/vlmcsd/Makefile
         fi
         
-        # make defconfig
+        # 
         # make download -j8
         # find dl -size -1024c -exec ls -l {} \;
         # find dl -size -1024c -exec rm -f {} \;
@@ -210,6 +210,40 @@ jobs:
           echo "::error::Kconfig recursive dependency detected."
           exit 1
         fi
+        # ========================================
+        # Firewall compatibility check
+        # ========================================
+
+        echo "========== Firewall Check =========="
+
+        grep -E 'CONFIG_PACKAGE_firewall(4)?[= ]' .config || true
+
+        if ! grep -qx 'CONFIG_PACKAGE_firewall=y' .config; then
+          echo "::error::Firewall FW3 is not enabled."
+          exit 1
+        fi
+
+        if grep -Eq '^CONFIG_PACKAGE_firewall4=[ym]$' .config; then
+          echo "::error::Firewall4 is still selected."
+
+          echo "========== Firewall4 Dependencies =========="
+
+          grep -rInE \
+            '(\+firewall4|PACKAGE_firewall4|select.*firewall4)' \
+            package feeds \
+            --include=Makefile \
+            --include=Config.in 2>/dev/null || true
+
+          echo "========== Firewall4 Kconfig =========="
+
+          grep -n -A 12 -B 5 \
+            'PACKAGE_firewall4' \
+            tmp/.config-package.in || true
+
+          exit 1
+        fi
+
+        echo "========== Firewall Check Passed =========="
 
         # Check FullCone NAT configuration
         echo "========== FullCone NAT Check =========="
